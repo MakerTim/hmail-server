@@ -1,0 +1,45 @@
+name: mail-hyven
+services:
+  openvpn:
+    image: openvpn/openvpn-as
+    container_name: openvpn-as
+    devices:
+      - dev/net/tun
+    cap_add:
+      - MKNOD
+      - NET_ADMIN
+    ports:
+      - 943:943
+      - 443:443
+      - 1194:1194/udp
+    volumes:
+      - /srv/openvpn:/openvpn
+    restart: unless-stopped
+  mail:
+    image: mailserver/docker-mailserver
+    container_name: mailserver
+    hostname: mail-hyven-nl
+    domainname: mail.hyven.nl
+    ports:
+      - 25:25
+      - 587:587
+      - 465:465
+    volumes:
+      - /srv/docker-data/dms/mail-data/:/var/mail/
+      - /srv/docker-data/dms/mail-state/:/var/mail-state/
+      - /srv/docker-data/dms/mail-logs/:/var/log/mail/
+      - /srv/docker-data/dms/config/:/tmp/docker-mailserver/
+      - /srv/docker-data/nginx-proxy/certs/:/etc/letsencrypt/
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      - ENABLE_FAIL2BAN=1
+      - SSL_TYPE=letsencrypt
+      - PERMIT_DOCKER=network
+      - ONE_DIR=1
+      - ENABLE_POSTGREY=0
+      - ENABLE_CLAMAV=0
+      - ENABLE_SPAMASSASSIN=0
+      - SPOOF_PROTECTION=0
+    cap_add:
+      - NET_ADMIN
+      - SYS_PTRACE
